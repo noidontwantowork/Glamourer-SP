@@ -1,9 +1,9 @@
-﻿<Project Sdk="Dalamud.NET.Sdk/15.0.0">
+<Project Sdk="Dalamud.NET.Sdk/15.0.0">
   <PropertyGroup>
     <RootNamespace>Glamourer</RootNamespace>
     <AssemblyName>Glamourer</AssemblyName>
-    <FileVersion>1.7.1.4</FileVersion>
-    <AssemblyVersion>1.7.1.4</AssemblyVersion>
+    <FileVersion>1.7.1.5</FileVersion>
+    <AssemblyVersion>1.7.1.5</AssemblyVersion>
     <Product>Glamourer SP</Product>
     <Copyright>Copyright © 2025</Copyright>
     <WarningLevel>4</WarningLevel>

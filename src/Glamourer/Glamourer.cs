@@ -1,4 +1,4 @@
-﻿using Dalamud.Plugin;
+using Dalamud.Plugin;
 using Glamourer.Api;
 using Glamourer.Automation;
 using Glamourer.Config;

@@ -1,9 +1,10 @@
-﻿using Dalamud.Game.ClientState.Objects.Enums;
+using Dalamud.Game.ClientState.Objects.Enums;
 using Glamourer.Automation;
 using Glamourer.Designs;
 using Glamourer.Designs.Special;
 using Glamourer.Interop;
 using Glamourer.Services;
+using Glamourer.State;
 using Glamourer.Unlocks;
 using Glamourer.Config;
 using Glamourer.Events;
@@ -31,7 +32,9 @@ public sealed class SetPanel(
     RandomRestrictionDrawer randomDrawer,
     AutomationSelection selection,
     AutomationChanged automationChanged,
-    ActorObjectManager actors) : IPanel
+    ActorObjectManager actors,
+    HumanModelList humans,
+    CompanionSetPanel companionPanel) : IPanel
 {
     private readonly AutomationSelection _selection         = selection;
     private readonly AutomationChanged   _automationChanged = automationChanged;
@@ -49,6 +52,13 @@ public sealed class SetPanel(
 
     public void Draw()
     {
+        if (_selection.Companion is { } companion)
+        {
+            companionPanel.Draw(companion);
+            randomDrawer.Draw();
+            return;
+        }
+
         if (_selection.Index < 0)
             return;
 
@@ -550,8 +560,8 @@ public sealed class SetPanel(
 
         Im.Line.Same();
         var (target, data) = actors.TargetData;
-        // Mounts, minions and summons are valid automation targets as well.
-        var targetValid = data.Valid && data.Objects[0].IsCharacter;
+        var targetValid = data.Valid
+         && (data.Objects[0].IsHuman(humans) || HumanModelPolicy.AllowsHumanModelOverride(target));
         contained = IdentifierButton("添加当前目标"u8, "分配给当前目标"u8, buttonWidth, setIndex, target, targetValid);
         IdentifierTooltip("将你的当前目标添加到此合集的次级标识中。"u8,
             "将此集合的主标识设为你的当前目标。"u8, "你尚未选择有效目标。"u8,

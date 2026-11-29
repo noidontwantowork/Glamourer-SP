@@ -77,7 +77,7 @@ public static partial class JsonFunctions
                 else if (typeof(T) == typeof(double))
                     j.WriteNumber(property, Unsafe.As<T, double>(ref value));
                 else
-                    throw new ArgumentException($"The type {typeof(T)} is not supported for {nameof(WriteFloatSecurely)}.");
+                    throw new ArgumentException($"The type {typeof(T)} is not supported for {nameof(WriteIfNotNaN)}.");
             }
             else
             {

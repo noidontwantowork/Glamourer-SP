@@ -30,18 +30,21 @@ public sealed class AutoDesignApplier : IDisposable, IRequiredService
     private readonly AutomationChanged  _event;
     private readonly ActorObjectManager _objects;
     private readonly WeaponLoading      _weapons;
+    private readonly HumanModelList     _humans;
     private readonly DesignMerger                 _designMerger;
     private readonly IClientState                 _clientState;
     private readonly CustomizePlusAssociationApplier _customizePlus;
     private readonly DesignChanged                 _designChanged;
+    private readonly CompanionAutoManager          _companions;
 
     private readonly JobChangeState _jobChangeState;
 
     public AutoDesignApplier(Configuration config, AutoDesignManager manager, StateManager state, JobService jobs, ActorManager actors,
-        AutomationChanged @event, ActorObjectManager objects, WeaponLoading weapons, IClientState clientState,
+        AutomationChanged @event, ActorObjectManager objects, WeaponLoading weapons, HumanModelList humans, IClientState clientState,
         EquippedGearset equippedGearset, DesignMerger designMerger, JobChangeState jobChangeState,
-        CustomizePlusAssociationApplier customizePlus, DesignChanged designChanged)
+        CustomizePlusAssociationApplier customizePlus, DesignChanged designChanged, CompanionAutoManager companions)
     {
+        _companions      =  companions;
         _config          =  config;
         _manager         =  manager;
         _state           =  state;
@@ -50,6 +53,7 @@ public sealed class AutoDesignApplier : IDisposable, IRequiredService
         _event           =  @event;
         _objects         =  objects;
         _weapons         =  weapons;
+        _humans          =  humans;
         _clientState     =  clientState;
         _equippedGearset =  equippedGearset;
         _designMerger    =  designMerger;
@@ -231,7 +235,7 @@ public sealed class AutoDesignApplier : IDisposable, IRequiredService
                     _state.ReapplyAutomationState(actor, forcedRedraw, false, StateSource.Fixed);
             }
         }
-        else if (TryGetAnyWorld(id, out data))
+        else if (_objects.TryGetValueAllWorld(id, out data) || TryGetNonOwnedObject(id, out data))
         {
             foreach (var actor in data.Objects)
             {
@@ -250,15 +254,14 @@ public sealed class AutoDesignApplier : IDisposable, IRequiredService
         }
     }
 
-    /// <summary> Try to obtain the actors for an identifier that is not present with its exact identifier, like from any world. </summary>
-    /// <remarks> Mounts, minions and ornaments are bound to their owner and must not fall back to ownerless identifiers. </remarks>
-    private bool TryGetAnyWorld(ActorIdentifier id, out ActorData data)
+    /// <summary> Mounts, companions and ornaments are only addressable as owned objects, never as non-owned NPCs. </summary>
+    private bool TryGetNonOwnedObject(ActorIdentifier id, out ActorData data)
     {
-        if (_objects.TryGetValueAllWorld(id, out data))
-            return true;
-
         if (id.Type is IdentifierType.Owned && id.Kind is ObjectKind.Mount or ObjectKind.Companion or ObjectKind.Ornament)
+        {
+            data = ActorData.Invalid;
             return false;
+        }
 
         return _objects.TryGetValueNonOwned(id, out data);
     }
@@ -354,19 +357,19 @@ public sealed class AutoDesignApplier : IDisposable, IRequiredService
         }
 
         forcedRedraw = false;
-        // Mounts, minions and other non-human characters can be automated targets as well.
-        if (!actor.IsCharacter)
+        var actorIsHuman = actor.IsCharacter && _humans.IsHuman((uint)actor.AsCharacter->ModelContainer.ModelCharaId);
+        if (!actorIsHuman && !_companions.Contains(set) && !HumanModelPolicy.AllowsHumanModelOverride(state.Identifier))
             return;
 
         if (actor.IsTransformed)
             return;
 
+        var currentCustomize = state.ModelData.IsHuman ? state.ModelData.Customize : CustomizeArray.Default;
         var mergedDesign = _designMerger.Merge(
             set.Designs.Where(d => d.Conditions.Match(actor))
                 .SelectMany(d => d.Design.AllLinks(newApplication, cond => cond.Match(actor))
                     .Select(l => (l.Design, l.Flags & d.Type, d.Conditions.JobFlags))),
-            state.ModelData.IsHuman ? state.ModelData.Customize : CustomizeArray.Default, state.BaseData, true,
-            _config.AlwaysApplyAssociatedMods);
+            currentCustomize, state.BaseData, true, _config.AlwaysApplyAssociatedMods);
 
         if (_objects.IsInGPose && actor.IsGPoseOrCutscene)
         {
@@ -403,6 +406,9 @@ public sealed class AutoDesignApplier : IDisposable, IRequiredService
             case IdentifierType.Npc:
                 return _manager.EnabledSets.TryGetValue(identifier, out set);
             case IdentifierType.Owned:
+                if (_companions.TryGetEnabledSet(identifier, out set))
+                    return true;
+
                 if (_manager.EnabledSets.TryGetValue(identifier, out set))
                     return true;
 
@@ -410,8 +416,7 @@ public sealed class AutoDesignApplier : IDisposable, IRequiredService
                 if (_manager.EnabledSets.TryGetValue(identifier, out set))
                     return true;
 
-                // Mounts, minions and ornaments are always bound to their owner and never match an owner-independent set.
-                if (identifier.Kind is ObjectKind.Mount or ObjectKind.Companion or ObjectKind.Ornament)
+                if (identifier.Kind is not (ObjectKind.BattleNpc or ObjectKind.EventNpc))
                 {
                     set = null;
                     return false;

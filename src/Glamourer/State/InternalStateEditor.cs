@@ -33,6 +33,9 @@ public class InternalStateEditor(
             return false;
 
         var oldIsHuman = state.ModelData.IsHuman;
+        if (!oldIsHuman && !HumanModelPolicy.AllowsHumanModelOverride(state.Identifier))
+            return false;
+
         state.ModelData.IsHuman = humans.IsHuman(modelId);
         if (state.ModelData.IsHuman)
         {

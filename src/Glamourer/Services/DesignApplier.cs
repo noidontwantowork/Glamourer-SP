@@ -3,6 +3,7 @@ using Glamourer.Interop.Material;
 using Glamourer.State;
 using Luna;
 using Penumbra.GameData.Actors;
+using Penumbra.GameData.DataContainers;
 using Penumbra.GameData.Enums;
 using Penumbra.GameData.Interop;
 using Penumbra.GameData.Structs;
@@ -19,7 +20,7 @@ public enum DeniedApplicationReason
     TargetNonHuman,
 }
 
-public sealed class DesignApplier(StateManager stateManager, ActorObjectManager objects, DesignConverter converter)
+public sealed class DesignApplier(StateManager stateManager, ActorObjectManager objects, DesignConverter converter, HumanModelList humans)
     : IService
 {
     public DeniedApplicationReason CanApplyToPlayer()
@@ -47,10 +48,8 @@ public sealed class DesignApplier(StateManager stateManager, ActorObjectManager 
         if (!targetData.Valid)
             return DeniedApplicationReason.TargetUnavailable;
 
-        // Non-human characters like mounts, minions or summons are valid targets as well,
-        // so their appearance can be changed by applying a design or state to them.
-        if (!targetData.Objects[0].IsCharacter)
-            return DeniedApplicationReason.TargetUnavailable;
+        if (!targetData.Objects[0].IsHuman(humans) && !HumanModelPolicy.AllowsHumanModelOverride(targetIdentifier))
+            return DeniedApplicationReason.TargetNonHuman;
 
         return DeniedApplicationReason.None;
     }
