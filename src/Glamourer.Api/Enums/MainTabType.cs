@@ -29,4 +29,7 @@ public enum MainTabType
 
     /// <summary> Select the NPCs tab. </summary>
     Npcs = 7,
+
+    /// <summary> Select the Mount Replacement tab. </summary>
+    MountReplacement = 8,
 }

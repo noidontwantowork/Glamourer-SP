@@ -2,8 +2,8 @@
   <PropertyGroup>
     <RootNamespace>Glamourer</RootNamespace>
     <AssemblyName>Glamourer</AssemblyName>
-    <FileVersion>1.7.1.5</FileVersion>
-    <AssemblyVersion>1.7.1.5</AssemblyVersion>
+    <FileVersion>1.7.1.6</FileVersion>
+    <AssemblyVersion>1.7.1.6</AssemblyVersion>
     <Product>Glamourer SP</Product>
     <Copyright>Copyright © 2025</Copyright>
     <WarningLevel>4</WarningLevel>
